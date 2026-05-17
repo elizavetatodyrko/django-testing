@@ -58,7 +58,7 @@ class TestNoteCreation(TestCase):
         }
         response = self.auth_client.post(self.url, data=data)
         self.assertRedirects(response, reverse('notes:success'))
-        
+
         note = Note.objects.get()
         expected_slug = slugify(data['title'])  # Вернёт 'title-for-auto-slug'
         self.assertEqual(note.slug, expected_slug)
