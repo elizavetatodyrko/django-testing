@@ -49,7 +49,6 @@ class TestNoteCreation(TestCase):
         self.assertIsNotNone(form)
         self.assertIn('slug', form.errors)
 
-
     def test_slug_auto_generation(self):
         """Если slug не указан, генерируется автоматически из заголовка."""
         data = {
@@ -57,8 +56,7 @@ class TestNoteCreation(TestCase):
             'text': 'Текст заметки',
         }
         response = self.auth_client.post(self.url, data=data)
-        self.assertRedirects(response, reverse('notes:success'))
-        
+        self.assertRedirects(response, reverse('notes:success'))  
         note = Note.objects.get()
         # Ожидаем именно тот slug, который сгенерировало ваше приложение
         self.assertEqual(note.slug, 'zagolovok-dlya-avto-slug')

@@ -37,7 +37,8 @@ class TestDetailPage:
         response = client.get(detail_url)
         assert 'form' not in response.context
 
-    def test_authorized_client_has_form(self, client, detail_author, detail_news):
+    def test_authorized_client_has_form(self, client, detail_author,
+                                        detail_news):
         client.force_login(detail_author)
         detail_url = reverse('news:detail', args=(detail_news.id,))
         response = client.get(detail_url)

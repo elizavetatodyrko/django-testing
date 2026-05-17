@@ -50,7 +50,8 @@ class TestRoutes:
         ['news:edit', 'news:delete'],
         ids=['edit', 'delete']
     )
-    def test_redirect_for_anonymous_client(self, client, comment, login_url, url_name):
+    def test_redirect_for_anonymous_client(self, client, comment, login_url,
+                                           url_name):
         url = reverse(url_name, args=(comment.id,))
         redirect_url = f'{login_url}?next={url}'
         response = client.get(url)

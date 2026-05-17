@@ -56,7 +56,8 @@ class TestNotesListPage(TestCase):
             self.assertNotContains(response, "Чужая заметка")
             import re
 
-            count = len(re.findall(r"Заметка автора \d+", response.content.decode()))
+            count = len(re.findall(r"Заметка автора \d+",
+                                   response.content.decode()))
             self.assertEqual(count, settings.NOTES_COUNT_ON_HOME_PAGE + 1)
 
     def test_notes_order(self):

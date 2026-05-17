@@ -5,7 +5,6 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 from news.models import News, Comment
-from news.forms import BAD_WORDS, WARNING
 
 User = get_user_model()
 
