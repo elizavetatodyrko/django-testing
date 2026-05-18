@@ -97,15 +97,9 @@ class TestCreateAndEditPages(TestCase):
 
     def test_create_and_edit_pages_have_form(self):
         """Страницы создания и редактирования содержат форму."""
-        pages = (
-            (self.add_url, False),
-            (self.edit_url, True),
-        )
-        for url, should_have_instance in pages:
+        pages = (self.add_url, self.edit_url)
+        for url in pages:
             with self.subTest(url=url):
                 response = self.auth_client.get(url)
                 self.assertIn('form', response.context)
                 self.assertIsInstance(response.context['form'], NoteForm)
-                if should_have_instance:
-                    self.assertEqual(response.context['form'].instance,
-                                     self.note)

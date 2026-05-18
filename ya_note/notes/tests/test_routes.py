@@ -45,9 +45,12 @@ class TestRoutes(TestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, HTTPStatus.OK)
 
-    def test_protected_pages_availability_for_anonymous(self):
+    def test_protected_pages_redirect_for_anonymous(self):
         """Проверяет редирект анонима на защищённые страницы."""
-        protected_urls = [self.list_url, self.add_url, self.success_url]
+        protected_urls = [
+            self.list_url, self.add_url, self.success_url,
+            self.detail_url, self.edit_url, self.delete_url
+        ]
         for url in protected_urls:
             with self.subTest(url=url):
                 response = self.client.get(url)
@@ -61,19 +64,7 @@ class TestRoutes(TestCase):
                 response = self.author_client.get(url)
                 self.assertEqual(response.status_code, HTTPStatus.OK)
 
-    def test_detail_page_availability(self):
-        """Проверяет доступность страницы детали заметки."""
-        response = self.client.get(self.detail_url)
-        self.assertRedirects(response,
-                             f'{self.login_url}?next={self.detail_url}')
-
-        response = self.author_client.get(self.detail_url)
-        self.assertEqual(response.status_code, HTTPStatus.OK)
-
-        response = self.reader_client.get(self.detail_url)
-        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
-
-    def test_edit_delete_availability(self):
+    def test_edit_delete_availability_for_author_and_reader(self):
         """Проверяет доступность страниц редактирования и удаления."""
         users_and_statuses = [
             (self.author_client, HTTPStatus.OK),
@@ -85,10 +76,3 @@ class TestRoutes(TestCase):
                 with self.subTest(client=client, url=url):
                     response = client.get(url)
                     self.assertEqual(response.status_code, expected_status)
-
-    def test_redirect_for_anonymous_edit_delete(self):
-        """Проверяет редирект анонима при попытке редактирования/удаления."""
-        for url in [self.edit_url, self.delete_url]:
-            with self.subTest(url=url):
-                response = self.client.get(url)
-                self.assertRedirects(response, f'{self.login_url}?next={url}')

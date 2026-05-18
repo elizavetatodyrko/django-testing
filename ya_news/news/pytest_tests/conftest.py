@@ -2,10 +2,11 @@ from datetime import datetime, timedelta
 
 import pytest
 from django.conf import settings
+from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from news.models import News, Comment
+from news.models import Comment, News
 
 
 @pytest.fixture
@@ -31,8 +32,6 @@ def comment(db, author, news):
 
 @pytest.fixture
 def author_client(author):
-    from django.test import Client
-
     new_client = Client()
     new_client.force_login(author)
     return new_client
@@ -40,8 +39,6 @@ def author_client(author):
 
 @pytest.fixture
 def reader_client(reader):
-    from django.test import Client
-
     new_client = Client()
     new_client.force_login(reader)
     return new_client

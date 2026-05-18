@@ -42,16 +42,17 @@ class TestNoteCreation(TestCase):
 
     def test_cannot_create_note_with_duplicate_slug(self):
         """Нельзя создать заметку с дублирующимся слагом."""
-        Note.objects.create(
+        existing_note = Note.objects.create(
             title='Первая заметка',
             text='Текст',
             slug='test-slug',
             author=self.user,
         )
-        form_data = self.form_data.copy()
-        response = self.auth_client.post(self.add_url, data=form_data)
+        self.form_data['slug'] = existing_note.slug
+        response = self.auth_client.post(self.add_url, data=self.form_data)
         self.assertFormError(response.context['form'], 'slug',
                              response.context['form'].errors['slug'])
+        self.assertEqual(Note.objects.count(), 1)
 
 
 class TestNoteEditDelete(TestCase):
@@ -77,7 +78,7 @@ class TestNoteEditDelete(TestCase):
         cls.form_data = {
             'title': 'Новый заголовок',
             'text': 'Новый текст заметки',
-            'slug': cls.note.slug,
+            'slug': 'new-edit-slug',
         }
 
     def test_author_can_edit_note(self):
@@ -102,6 +103,7 @@ class TestNoteEditDelete(TestCase):
         original_note = Note.objects.get(id=self.note.id)
         self.assertEqual(original_note.title, 'Исходный заголовок')
         self.assertEqual(original_note.text, 'Старый текст заметки')
+        self.assertEqual(original_note.slug, self.note.slug)
 
     def test_user_cant_delete_others_note(self):
         """Пользователь не может удалить заметку другого пользователя."""

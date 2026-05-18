@@ -1,54 +1,56 @@
-import pytest
 from http import HTTPStatus
+
+import pytest
+from pytest_django.asserts import assertRedirects
 
 pytestmark = pytest.mark.django_db
 
 
 class TestRoutes:
     @pytest.mark.parametrize(
-        'url_fixture',
-        ['home_url', 'detail_url', 'login_url', 'signup_url'],
-        ids=['home', 'detail', 'login', 'signup']
+        "url_fixture",
+        [
+            pytest.lazy_fixture("home_url"),
+            pytest.lazy_fixture("detail_url"),
+            pytest.lazy_fixture("login_url"),
+            pytest.lazy_fixture("signup_url"),
+        ],
+        ids=["home", "detail", "login", "signup"],
     )
-    def test_pages_availability(self, client, request, url_fixture):
+    def test_pages_availability(self, client, url_fixture):
         """Проверяет доступность основных страниц."""
-        url = request.getfixturevalue(url_fixture)
-        response = client.get(url)
+        response = client.get(url_fixture)
         assert response.status_code == HTTPStatus.OK
 
     @pytest.mark.parametrize(
-        'user_fixture, expected_status',
+        "user_fixture, expected_status",
         [
-            ('author_client', HTTPStatus.OK),
-            ('reader_client', HTTPStatus.NOT_FOUND),
+            (pytest.lazy_fixture("author_client"), HTTPStatus.OK),
+            (pytest.lazy_fixture("reader_client"), HTTPStatus.NOT_FOUND),
         ],
-        ids=['author', 'reader']
+        ids=["author", "reader"],
     )
     @pytest.mark.parametrize(
-        'url_fixture',
-        ['edit_url', 'delete_url'],
-        ids=['edit', 'delete']
+        "url_fixture",
+        [pytest.lazy_fixture("edit_url"), pytest.lazy_fixture("delete_url")],
+        ids=["edit", "delete"],
     )
-    def test_availability_for_comment_edit_and_delete(self, request, comment,
-                                                      url_fixture,
-                                                      user_fixture,
-                                                      expected_status):
+    def test_availability_for_comment_edit_and_delete(
+        self, request, comment, url_fixture, user_fixture, expected_status
+    ):
         """Проверяет доступность страниц редактирования и удаления ком."""
         client = request.getfixturevalue(user_fixture)
-        url = request.getfixturevalue(url_fixture)
-        response = client.get(url)
+        response = client.get(url_fixture)
         assert response.status_code == expected_status
 
     @pytest.mark.parametrize(
-        'url_fixture',
-        ['edit_url', 'delete_url'],
-        ids=['edit', 'delete']
+        "url_fixture",
+        [pytest.lazy_fixture("edit_url"), pytest.lazy_fixture("delete_url")],
+        ids=["edit", "delete"],
     )
-    def test_redirect_for_anonymous_client(self, client, comment, request,
-                                           url_fixture, login_url):
+    def test_redirect_for_anonymous_client(self, client, url_fixture,
+                                           login_url):
         """Проверяет редирект анонимного пользователя на страницу логина."""
-        url = request.getfixturevalue(url_fixture)
-        redirect_url = f'{login_url}?next={url}'
-        response = client.get(url)
-        assert response.status_code == HTTPStatus.FOUND
-        assert response['Location'] == redirect_url
+        redirect_url = f"{login_url}?next={url_fixture}"
+        response = client.get(url_fixture)
+        assertRedirects(response, redirect_url)
