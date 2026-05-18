@@ -1,6 +1,6 @@
 import pytest
 from http import HTTPStatus
-from django.test import assertRedirects, assertFormError
+from pytest_django.asserts import assertRedirects, assertFormError
 
 from news.models import Comment
 from news.forms import BAD_WORDS, WARNING
@@ -30,7 +30,7 @@ class TestCommentCreation:
         """Пользователь не может использовать запрещённые слова в ком."""
         bad_words_data = {'text': f'Какой-то текст, {BAD_WORDS[0]}, еще текст'}
         response = author_client.post(detail_url, data=bad_words_data)
-        assertFormError(response, 'form', 'text', [WARNING])
+        assertFormError(response.context['form'], 'text', [WARNING])
         assert Comment.objects.count() == 0
 
 
