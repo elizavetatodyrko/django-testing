@@ -1,7 +1,7 @@
 from http import HTTPStatus
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, Client
 from django.urls import reverse
 
 from notes.models import Note
@@ -10,6 +10,7 @@ User = get_user_model()
 
 
 class TestRoutes(TestCase):
+    """Тесты маршрутов приложения."""
 
     @classmethod
     def setUpTestData(cls):
@@ -21,74 +22,73 @@ class TestRoutes(TestCase):
             slug='test-note',
             author=cls.author,
         )
+        cls.author_client = Client()
+        cls.author_client.force_login(cls.author)
+        cls.reader_client = Client()
+        cls.reader_client.force_login(cls.reader)
+
+        cls.home_url = reverse('notes:home')
+        cls.login_url = reverse('users:login')
+        cls.signup_url = reverse('users:signup')
+        cls.list_url = reverse('notes:list')
+        cls.add_url = reverse('notes:add')
+        cls.success_url = reverse('notes:success')
+        cls.detail_url = reverse('notes:detail', args=(cls.note.slug,))
+        cls.edit_url = reverse('notes:edit', args=(cls.note.slug,))
+        cls.delete_url = reverse('notes:delete', args=(cls.note.slug,))
 
     def test_public_pages_availability(self):
-        public_urls = (
-            ('notes:home', None),
-            ('users:login', None),
-            ('users:signup', None),
-        )
-        for name, args in public_urls:
-            with self.subTest(name=name):
-                url = reverse(name, args=args)
+        """Проверяет доступность публичных страниц (только 200 OK)."""
+        public_urls = [self.home_url, self.login_url, self.signup_url]
+        for url in public_urls:
+            with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, HTTPStatus.OK)
 
-    def test_protected_pages_availability_for_authenticated(self):
-        protected_urls = (
-            ('notes:list', None),
-            ('notes:add', None),
-            ('notes:success', None),
-        )
-        # Анонимный пользователь → редирект на логин
-        for name, args in protected_urls:
-            with self.subTest(name=f'anonymous_{name}'):
-                url = reverse(name, args=args)
-                redirect_url = f'{reverse("users:login")}?next={url}'
+    def test_protected_pages_availability_for_anonymous(self):
+        """Проверяет редирект анонима на защищённые страницы."""
+        protected_urls = [self.list_url, self.add_url, self.success_url]
+        for url in protected_urls:
+            with self.subTest(url=url):
                 response = self.client.get(url)
-                self.assertRedirects(response, redirect_url)
+                self.assertRedirects(response, f'{self.login_url}?next={url}')
 
-        # Авторизованный пользователь → 200
-        self.client.force_login(self.author)
-        for name, args in protected_urls:
-            with self.subTest(name=f'authenticated_{name}'):
-                url = reverse(name, args=args)
-                response = self.client.get(url)
+    def test_protected_pages_availability_for_authenticated(self):
+        """Проверяет доступность защищённых страниц для авторизованного."""
+        protected_urls = [self.list_url, self.add_url, self.success_url]
+        for url in protected_urls:
+            with self.subTest(url=url):
+                response = self.author_client.get(url)
                 self.assertEqual(response.status_code, HTTPStatus.OK)
 
     def test_detail_page_availability(self):
-        url = reverse('notes:detail', args=(self.note.slug,))
-        login_url = reverse('users:login')
+        """Проверяет доступность страницы детали заметки."""
+        response = self.client.get(self.detail_url)
+        self.assertRedirects(response,
+                             f'{self.login_url}?next={self.detail_url}')
 
-        response = self.client.get(url)
-        self.assertRedirects(response, f'{login_url}?next={url}')
-
-        self.client.force_login(self.author)
-        response = self.client.get(url)
+        response = self.author_client.get(self.detail_url)
         self.assertEqual(response.status_code, HTTPStatus.OK)
 
-        self.client.force_login(self.reader)
-        response = self.client.get(url)
+        response = self.reader_client.get(self.detail_url)
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
     def test_edit_delete_availability(self):
-        users_statuses = (
-            (self.author, HTTPStatus.OK),
-            (self.reader, HTTPStatus.NOT_FOUND),
-        )
-        for user, status in users_statuses:
-            self.client.force_login(user)
-            for name in ('notes:edit', 'notes:delete'):
-                with self.subTest(user=user.username, name=name):
-                    url = reverse(name, args=(self.note.slug,))
-                    response = self.client.get(url)
-                    self.assertEqual(response.status_code, status)
+        """Проверяет доступность страниц редактирования и удаления."""
+        users_and_statuses = [
+            (self.author_client, HTTPStatus.OK),
+            (self.reader_client, HTTPStatus.NOT_FOUND),
+        ]
+        edit_delete_urls = [self.edit_url, self.delete_url]
+        for client, expected_status in users_and_statuses:
+            for url in edit_delete_urls:
+                with self.subTest(client=client, url=url):
+                    response = client.get(url)
+                    self.assertEqual(response.status_code, expected_status)
 
-    def test_redirect_for_anonymous_client(self):
-        login_url = reverse('users:login')
-        for name in ('notes:edit', 'notes:delete'):
-            with self.subTest(name=name):
-                url = reverse(name, args=(self.note.slug,))
-                redirect_url = f'{login_url}?next={url}'
+    def test_redirect_for_anonymous_edit_delete(self):
+        """Проверяет редирект анонима при попытке редактирования/удаления."""
+        for url in [self.edit_url, self.delete_url]:
+            with self.subTest(url=url):
                 response = self.client.get(url)
-                self.assertRedirects(response, redirect_url)
+                self.assertRedirects(response, f'{self.login_url}?next={url}')
