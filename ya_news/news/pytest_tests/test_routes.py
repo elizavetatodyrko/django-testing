@@ -44,8 +44,8 @@ class TestRoutes:
         ['edit_url', 'delete_url'],
         ids=['edit', 'delete']
     )
-    def test_redirect_for_anonymous_client(self, client, comment, url_fixture,
-                                           login_url):
+    def test_redirect_for_anonymous_client(self, client, comment, request,
+                                           url_fixture, login_url):
         """Проверяет редирект анонимного пользователя на страницу логина."""
         url = request.getfixturevalue(url_fixture)
         redirect_url = f'{login_url}?next={url}'

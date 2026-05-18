@@ -2,7 +2,6 @@ from datetime import datetime, timedelta
 
 import pytest
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 
@@ -26,7 +25,8 @@ def news(db):
 
 @pytest.fixture
 def comment(db, author, news):
-    return Comment.objects.create(news=news, author=author, text="Текст комментария")
+    return Comment.objects.create(news=news, author=author,
+                                  text="Текст комментария")
 
 
 @pytest.fixture
