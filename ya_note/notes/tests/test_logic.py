@@ -50,7 +50,7 @@ class TestNoteCreation(TestCase):
         )
         form_data = self.form_data.copy()
         response = self.auth_client.post(self.add_url, data=form_data)
-        self.assertFormError(response, 'form', 'slug',
+        self.assertFormError(response.context['form'], 'slug',
                              response.context['form'].errors['slug'])
 
 
