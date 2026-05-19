@@ -90,7 +90,7 @@ class TestNoteEditDelete(TestCase):
         """Автор может отредактировать свою заметку."""
         response = self.author_client.post(self.edit_url, data=self.form_data)
         self.assertRedirects(response, self.success_url)
-        edited_note = Note.objects.get(slug=self.form_data['slug'])
+        edited_note = Note.objects.get(id=self.note.id)
         self.assertEqual(edited_note.title, self.form_data['title'])
         self.assertEqual(edited_note.text, self.form_data['text'])
         self.assertEqual(edited_note.slug, self.form_data['slug'])

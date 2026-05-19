@@ -17,10 +17,10 @@ class TestCommentCreation:
         assert Comment.objects.count() == 0
 
     def test_user_can_create_comment(self, author_client, author, news,
-                                     detail_url, form_data):
+                                     detail_url, form_data, comments_url):
         """Авторизованный пользователь может оставить комментарий."""
         response = author_client.post(detail_url, data=form_data)
-        assertRedirects(response, f'{detail_url}#comments')
+        assertRedirects(response, comments_url)
         assert Comment.objects.count() == 1
         comment = Comment.objects.get()
         assert comment.text == form_data['text']
@@ -37,10 +37,10 @@ class TestCommentCreation:
 
 class TestCommentEditDelete:
     def test_author_can_delete_comment(self, author_client, comment,
-                                       detail_url, delete_url):
+                                       delete_url, comments_url):
         """Автор может удалить свой комментарий."""
         response = author_client.delete(delete_url)
-        assertRedirects(response, f'{detail_url}#comments')
+        assertRedirects(response, comments_url)
         assert Comment.objects.count() == 0
 
     def test_user_cant_delete_comment_of_another_user(self, reader_client,
@@ -50,13 +50,11 @@ class TestCommentEditDelete:
         assert response.status_code == HTTPStatus.NOT_FOUND
         assert Comment.objects.count() == 1
 
-    def test_author_can_edit_comment(self, author_client, comment, detail_url,
-                                     edit_url, form_data):
+    def test_author_can_edit_comment(self, author_client, comment,
+                                     edit_url, form_data, comments_url):
         """Автор может отредактировать свой комментарий."""
-        # Используем имеющуюся форму из фикстуры, меняем только текст
-        form_data['text'] = 'Обновлённый комментарий'
         response = author_client.post(edit_url, data=form_data)
-        assertRedirects(response, f'{detail_url}#comments')
+        assertRedirects(response, comments_url)
         edited_comment = Comment.objects.get(id=comment.id)
         assert edited_comment.text == form_data['text']
 
@@ -64,7 +62,6 @@ class TestCommentEditDelete:
                                                     comment, edit_url,
                                                     form_data):
         """Пользователь не может отредактировать ком. другого пользователя."""
-        form_data['text'] = 'Обновлённый комментарий'
         response = reader_client.post(edit_url, data=form_data)
         assert response.status_code == HTTPStatus.NOT_FOUND
         unchanged_comment = Comment.objects.get(id=comment.id)
