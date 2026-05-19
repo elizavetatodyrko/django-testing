@@ -53,20 +53,20 @@ class TestCommentEditDelete:
     def test_author_can_edit_comment(self, author_client, comment, detail_url,
                                      edit_url, form_data):
         """Автор может отредактировать свой комментарий."""
-        edit_data = form_data.copy()
-        edit_data['text'] = 'Обновлённый комментарий'
-        response = author_client.post(edit_url, data=edit_data)
+        # Используем имеющуюся форму из фикстуры, меняем только текст
+        form_data['text'] = 'Обновлённый комментарий'
+        response = author_client.post(edit_url, data=form_data)
         assertRedirects(response, f'{detail_url}#comments')
+        
+        # Сравниваем поле со значением из словаря, который был передан в запросе
         edited_comment = Comment.objects.get(id=comment.id)
-        assert edited_comment.text == edit_data['text']
+        assert edited_comment.text == form_data['text']
 
-    def test_user_cant_edit_comment_of_another_user(self, reader_client,
-                                                    comment, edit_url,
-                                                    form_data):
+    def test_user_cant_edit_comment_of_another_user(self, reader_client, comment, edit_url, form_data):
         """Пользователь не может отредактировать ком. другого пользователя."""
-        edit_data = form_data.copy()
-        edit_data['text'] = 'Обновлённый комментарий'
-        response = reader_client.post(edit_url, data=edit_data)
+        form_data['text'] = 'Обновлённый комментарий'
+        response = reader_client.post(edit_url, data=form_data)
         assert response.status_code == HTTPStatus.NOT_FOUND
+        
         unchanged_comment = Comment.objects.get(id=comment.id)
         assert unchanged_comment.text == comment.text

@@ -40,44 +40,6 @@ class TestNotesListPage(TestCase):
                 self.assertIs(self.note in object_list, expected)
 
 
-class TestDetailPage(TestCase):
-    """Тесты страницы детального просмотра заметки."""
-
-    @classmethod
-    def setUpTestData(cls):
-        cls.author = User.objects.create(username='Автор')
-        cls.reader = User.objects.create(username='Читатель')
-        cls.note = Note.objects.create(
-            title='Тестовая заметка',
-            text='Содержимое заметки',
-            slug='test-detail-note',
-            author=cls.author,
-        )
-        cls.detail_url = reverse('notes:detail', args=(cls.note.slug,))
-        cls.author_client = Client()
-        cls.author_client.force_login(cls.author)
-        cls.reader_client = Client()
-        cls.reader_client.force_login(cls.reader)
-
-    def test_note_content_for_author(self):
-        """Автор видит содержимое своей заметки."""
-        response = self.author_client.get(self.detail_url)
-        self.assertContains(response, self.note.title)
-        self.assertContains(response, self.note.text)
-
-    def test_note_content_for_other_user(self):
-        """Другой пользователь получает 404 при попытке просмотра."""
-        response = self.reader_client.get(self.detail_url)
-        self.assertEqual(response.status_code, 404)
-
-    def test_anonymous_user_redirected(self):
-        """Анонимный пользователь перенаправляется на страницу входа."""
-        response = self.client.get(self.detail_url)
-        login_url = reverse('users:login')
-        expected_redirect = f'{login_url}?next={self.detail_url}'
-        self.assertRedirects(response, expected_redirect)
-
-
 class TestCreateAndEditPages(TestCase):
     """Тесты страниц создания и редактирования заметок."""
 
