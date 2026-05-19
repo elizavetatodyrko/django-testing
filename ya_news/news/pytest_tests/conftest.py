@@ -55,6 +55,11 @@ def detail_url(news):
 
 
 @pytest.fixture
+def comments_url(detail_url):
+    return f'{detail_url}#comments'
+
+
+@pytest.fixture
 def edit_url(comment):
     return reverse("news:edit", args=(comment.id,))
 
