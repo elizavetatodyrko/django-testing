@@ -3,6 +3,7 @@ from http import HTTPStatus
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
+from pytils.translit import slugify
 
 from notes.forms import WARNING
 from notes.models import Note
@@ -42,19 +43,31 @@ class TestNoteCreation(TestCase):
         self.assertEqual(note.slug, self.form_data['slug'])
         self.assertEqual(note.author, self.user)
 
+    def test_slug_is_generated_automatically(self):
+        """Если slug не заполнен, он формируется автоматически через slugify."""
+        data_without_slug = {
+            'title': self.form_data['title'],
+            'text': self.form_data['text'],
+        }
+        self.auth_client.post(self.add_url, data=data_without_slug)
+        self.assertEqual(Note.objects.count(), 1)
+        note = Note.objects.get()
+        self.assertEqual(note.slug, slugify(self.form_data['title']))
+
     def test_cannot_create_note_with_duplicate_slug(self):
         """Нельзя создать заметку с дублирующимся слагом."""
-        Note.objects.create(
+        note = Note.objects.create(
             title='Первая заметка',
             text='Текст',
-            slug=self.form_data['slug'],
+            slug='existing-slug',
             author=self.user,
         )
+        self.form_data['slug'] = note.slug
         response = self.auth_client.post(self.add_url, data=self.form_data)
         self.assertFormError(
             response.context['form'],
             'slug',
-            f"{self.form_data['slug']}{WARNING}",
+            f'{note.slug}{WARNING}',
         )
         self.assertEqual(Note.objects.count(), 1)
 
