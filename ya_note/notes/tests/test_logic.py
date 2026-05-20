@@ -44,7 +44,7 @@ class TestNoteCreation(TestCase):
         self.assertEqual(note.author, self.user)
 
     def test_slug_is_generated_automatically(self):
-        """Если slug не заполнен, он формируется автоматически через slugify."""
+        """Если slug не заполнен, формируется автоматически через slugify."""
         data_without_slug = {
             'title': self.form_data['title'],
             'text': self.form_data['text'],
