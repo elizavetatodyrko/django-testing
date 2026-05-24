@@ -45,10 +45,8 @@ class TestNoteCreation(TestCase):
 
     def test_slug_is_generated_automatically(self):
         """Если slug не заполнен, формируется автоматически через slugify."""
-        data_without_slug = {
-            'title': self.form_data['title'],
-            'text': self.form_data['text'],
-        }
+        data_without_slug = self.form_data.copy()
+        del data_without_slug['slug']
         self.auth_client.post(self.add_url, data=data_without_slug)
         self.assertEqual(Note.objects.count(), 1)
         note = Note.objects.get()
@@ -56,18 +54,18 @@ class TestNoteCreation(TestCase):
 
     def test_cannot_create_note_with_duplicate_slug(self):
         """Нельзя создать заметку с дублирующимся слагом."""
-        note = Note.objects.create(
+        Note.objects.create(
             title='Первая заметка',
             text='Текст',
             slug='existing-slug',
             author=self.user,
         )
-        self.form_data['slug'] = note.slug
+        self.form_data['slug'] = 'existing-slug'
         response = self.auth_client.post(self.add_url, data=self.form_data)
         self.assertFormError(
             response.context['form'],
             'slug',
-            f'{note.slug}{WARNING}',
+            f"{self.form_data['slug']}{WARNING}",
         )
         self.assertEqual(Note.objects.count(), 1)
 
